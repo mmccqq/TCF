@@ -1,19 +1,3 @@
-import asyncio
-import json
-import re
-import time
-import random
-from pathlib import Path
-from playwright.async_api import async_playwright
-import asyncio
-import json
-import random
-from pathlib import Path
-from datetime import datetime
-
-
-
-
 
 #!/usr/bin/env python3
 """
@@ -23,6 +7,7 @@ TCF Writing Crawler - 最终优化版
 
 import asyncio
 import json
+import re
 import random
 from pathlib import Path
 from datetime import datetime
@@ -212,7 +197,7 @@ class TCFCrawlerFinal:
             self.results[url] = result
             return result
             
-        except Exception as e:
+        except Exception:
             return None
 
     async def run(self, headless=True, max_pages=None, force_login=False):
@@ -248,6 +233,7 @@ class TCFCrawlerFinal:
             page = await context.new_page()
             
             # 登录处理
+            cookies = None
             if not force_login:
                 cookies = self.load_cookies()
                 if cookies:
@@ -255,7 +241,7 @@ class TCFCrawlerFinal:
                     await context.add_cookies(cookies)
                 else:
                     force_login = True
-            
+
             if force_login or not cookies:
                 login_success = await self.auto_login(page)
                 if not login_success:
@@ -301,14 +287,18 @@ class TCFCrawlerFinal:
                 else:
                     print("✗")
                 
-                # 每10个显示详细进度
+                # 每10个显示详细进度并自动保存
                 if i % 10 == 0:
                     elapsed = (datetime.now() - start_time).total_seconds()
                     avg_time = elapsed / i
                     remaining = (len(urls_to_crawl) - i) * avg_time
-                    
+
                     print(f"           进度: {success}/{i} ({success/i*100:.1f}%)")
                     print(f"           已用: {elapsed/60:.1f}分钟 | 预计剩余: {remaining/60:.1f}分钟\n")
+
+                    # 增量保存，防止中途崩溃丢失数据
+                    if self.results:
+                        self.save_results()
             
             await page.close()
             await context.close()
