@@ -23,9 +23,9 @@ from google.genai import types
 from pathlib import Path
 
 # ── Config ────────────────────────────────────────────────────────────────────
-XLSX_PATH   = Path("tcf_notes.xlsx")
-CSV_PATH    = Path("tcf_vocab.csv")
-APKG_PATH   = Path("tcf_vocab.apkg")
+XLSX_PATH   = Path("tcf_WritingT3_vocab.xlsx")
+CSV_PATH    = Path("tcf_WritingT3_vocab.csv")
+APKG_PATH   = Path("tcf_WritingT3_vocab.apkg")
 GEMINI_MODEL = "gemini-3-flash-preview"
 
 # Stable IDs derived from deck/model name so re-runs never duplicate in Anki
