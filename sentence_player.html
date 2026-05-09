@@ -119,6 +119,8 @@
 
     .play-btn:hover { background: #3367d6; }
     .play-btn.playing { background: #ea4335; }
+    .play-btn.slow { background: #f4a30a; }
+    .sentence-row.slow { border-color: #f4a30a; background: #fffbf0; }
 
     .sentence-num {
       font-size: 0.75rem;
@@ -156,6 +158,7 @@
     let currentAudio = null;
     let currentRow = null;
     let currentBtn = null;
+    let currentSpeed = null; // 'normal' | 'slow'
 
     function parseSentences() {
       const text = document.getElementById('input').value.trim();
@@ -203,65 +206,60 @@
       });
     }
 
-    function playOrStop(sentence, btn, row) {
-      // Stop any currently playing audio
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio = null;
-        if (currentBtn) {
-          currentBtn.innerHTML = '&#9654;';
-          currentBtn.classList.remove('playing');
-        }
-        if (currentRow) {
-          currentRow.classList.remove('playing');
-        }
-        // If same button, just stop
-        if (currentBtn === btn) {
-          currentBtn = null;
-          currentRow = null;
-          return;
-        }
-      }
+    function resetCurrent() {
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      if (currentBtn) { currentBtn.innerHTML = '&#9654;'; currentBtn.classList.remove('playing', 'slow'); }
+      if (currentRow) { currentRow.classList.remove('playing', 'slow'); }
+      currentBtn = null;
+      currentRow = null;
+      currentSpeed = null;
+    }
 
+    function playAt(sentence, btn, row, speed) {
       const lang = document.getElementById('lang-select').value;
-      // Google Translate TTS endpoint
       const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(sentence)}&tl=${lang}&client=tw-ob`;
 
       const audio = new Audio(url);
+      audio.playbackRate = speed === 'slow' ? 0.7 : 1.0;
       currentAudio = audio;
       currentBtn = btn;
       currentRow = row;
+      currentSpeed = speed;
 
       btn.innerHTML = '&#9646;&#9646;';
       btn.classList.add('playing');
       row.classList.add('playing');
+      if (speed === 'slow') {
+        btn.classList.add('slow');
+        row.classList.add('slow');
+      }
 
       audio.addEventListener('ended', () => {
-        btn.innerHTML = '&#9654;';
-        btn.classList.remove('playing');
-        row.classList.remove('playing');
-        if (currentAudio === audio) {
-          currentAudio = null;
-          currentBtn = null;
-          currentRow = null;
-        }
+        if (currentAudio === audio) resetCurrent();
       });
 
       audio.addEventListener('error', () => {
-        btn.innerHTML = '&#9654;';
-        btn.classList.remove('playing');
-        row.classList.remove('playing');
+        if (currentAudio === audio) resetCurrent();
         alert('Playback failed. The Google TTS endpoint may be blocked by your browser or network. Try opening the page via a local server.');
-        currentAudio = null;
-        currentBtn = null;
-        currentRow = null;
       });
 
-      audio.play().catch(() => {
-        btn.innerHTML = '&#9654;';
-        btn.classList.remove('playing');
-        row.classList.remove('playing');
-      });
+      audio.play().catch(() => { if (currentAudio === audio) resetCurrent(); });
+    }
+
+    function playOrStop(sentence, btn, row) {
+      if (currentBtn === btn) {
+        // Same sentence: cycle normal → slow → stop
+        if (currentSpeed === 'normal') {
+          resetCurrent();
+          playAt(sentence, btn, row, 'slow');
+        } else {
+          resetCurrent();
+        }
+        return;
+      }
+      // Different sentence: stop current, start new at normal speed
+      resetCurrent();
+      playAt(sentence, btn, row, 'normal');
     }
 
     // Allow Enter key shortcut (Ctrl+Enter) to parse
