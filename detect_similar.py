@@ -25,8 +25,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 from openpyxl import load_workbook
 from openpyxl.styles import PatternFill, Font, Alignment
 
-INPUT_FILE  = "./TCF/questions.txt"
-OUTPUT_FILE = "./TCF/duplicates_report_similar.xlsx"
+INPUT_FILE  = "./questions.txt"
+OUTPUT_FILE = "./duplicates_report_similar.xlsx"
 SIMILARITY_THRESHOLD = 0.90   # 0.0 – 1.0
 SHEET_NAME_BASE64 = input("Enter BASE64 sheet name in lark: ")
 
@@ -259,9 +259,9 @@ def write_excel(rows: list, max_dupes: int, filepath: str):
     HEADER_FILL = PatternFill("solid", fgColor="2F5496")
     PARA_FILL   = PatternFill("solid", fgColor="DCE6F1")
     DATE_FILL   = PatternFill("solid", fgColor="F2F2F2")
-    DUPE_FILL   = PatternFill("solid", fgColor="FFF2CC")
-    GAP_FILL    = PatternFill("solid", fgColor="E2EFDA")   # light green for gap
-    DUPE_ROW = PatternFill("solid", fgColor="FCE4D6") 
+    DUPE_FILL   = PatternFill("solid", fgColor="FFF2CC") # yellow for duplicate details column
+    GAP_FILL    = PatternFill("solid", fgColor="E2EFDA")   # light green for gap column
+    DUPE_ROW = PatternFill("solid", fgColor="FCE4D6")  # light red for duplicate rows
     HEADER_FONT = Font(bold=True, color="FFFFFF")
 
     # Header row

@@ -148,7 +148,7 @@ def load_sentences(filepath: str) -> list[str]:
 if __name__ == "__main__":
     sentences = load_sentences("questions.txt")
     for i, s in enumerate(sentences):
-      generate(i + 306, s) #to match the line number in excel
+      generate(i + 51, s) #to match the line number in excel
 
 
 

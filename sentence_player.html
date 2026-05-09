@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sentence Player</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f5;
+      color: #333;
+      padding: 32px 16px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 20px;
+      color: #1a1a1a;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: #555;
+    }
+
+    select {
+      padding: 6px 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: white;
+    }
+
+    textarea {
+      width: 100%;
+      height: 140px;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1rem;
+      resize: vertical;
+      background: white;
+    }
+
+    textarea:focus { outline: none; border-color: #4285f4; }
+
+    .btn-parse {
+      margin-top: 10px;
+      padding: 10px 24px;
+      background: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .btn-parse:hover { background: #3367d6; }
+
+    #sentence-list {
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sentence-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      transition: border-color 0.2s;
+    }
+
+    .sentence-row.playing {
+      border-color: #4285f4;
+      background: #f0f6ff;
+    }
+
+    .sentence-text {
+      flex: 1;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .play-btn {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: #4285f4;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: background 0.2s;
+    }
+
+    .play-btn:hover { background: #3367d6; }
+    .play-btn.playing { background: #ea4335; }
+
+    .sentence-num {
+      font-size: 0.75rem;
+      color: #aaa;
+      min-width: 20px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Sentence Player</h1>
+
+    <div class="controls">
+      <label for="lang-select">Language:</label>
+      <select id="lang-select">
+        <option value="fr-FR">French (fr)</option>
+        <option value="en-US">English (en)</option>
+        <option value="zh-CN">Chinese (zh-CN)</option>
+        <option value="es-ES">Spanish (es)</option>
+        <option value="de-DE">German (de)</option>
+        <option value="ja-JP">Japanese (ja)</option>
+        <option value="ko-KR">Korean (ko)</option>
+      </select>
+    </div>
+
+    <textarea id="input" placeholder="Paste a paragraph here…"></textarea>
+    <br>
+    <button class="btn-parse" onclick="parseSentences()">Break into Sentences</button>
+
+    <div id="sentence-list"></div>
+  </div>
+
+  <script>
+    let currentAudio = null;
+    let currentRow = null;
+    let currentBtn = null;
+
+    function parseSentences() {
+      const text = document.getElementById('input').value.trim();
+      if (!text) return;
+
+      // Split on newlines first, then on sentence-ending punctuation within each line
+      const lines = text.split(/\n+/);
+      const sentences = [];
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const parts = trimmed.match(/[^.!?…,]+[.!?…,]+["')\]]*\s*/g);
+        if (parts) {
+          parts.forEach(s => { const t = s.trim(); if (t) sentences.push(t); });
+        } else {
+          sentences.push(trimmed);
+        }
+      }
+
+      const list = document.getElementById('sentence-list');
+      list.innerHTML = '';
+
+      sentences.forEach((sentence, i) => {
+        const row = document.createElement('div');
+        row.className = 'sentence-row';
+
+        const num = document.createElement('span');
+        num.className = 'sentence-num';
+        num.textContent = i + 1;
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'sentence-text';
+        textSpan.textContent = sentence;
+
+        const btn = document.createElement('button');
+        btn.className = 'play-btn';
+        btn.innerHTML = '&#9654;';
+        btn.title = 'Play';
+        btn.addEventListener('click', () => playOrStop(sentence, btn, row));
+
+        row.appendChild(num);
+        row.appendChild(textSpan);
+        row.appendChild(btn);
+        list.appendChild(row);
+      });
+    }
+
+    function playOrStop(sentence, btn, row) {
+      // Stop any currently playing audio
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
+        if (currentBtn) {
+          currentBtn.innerHTML = '&#9654;';
+          currentBtn.classList.remove('playing');
+        }
+        if (currentRow) {
+          currentRow.classList.remove('playing');
+        }
+        // If same button, just stop
+        if (currentBtn === btn) {
+          currentBtn = null;
+          currentRow = null;
+          return;
+        }
+      }
+
+      const lang = document.getElementById('lang-select').value;
+      // Google Translate TTS endpoint
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(sentence)}&tl=${lang}&client=tw-ob`;
+
+      const audio = new Audio(url);
+      currentAudio = audio;
+      currentBtn = btn;
+      currentRow = row;
+
+      btn.innerHTML = '&#9646;&#9646;';
+      btn.classList.add('playing');
+      row.classList.add('playing');
+
+      audio.addEventListener('ended', () => {
+        btn.innerHTML = '&#9654;';
+        btn.classList.remove('playing');
+        row.classList.remove('playing');
+        if (currentAudio === audio) {
+          currentAudio = null;
+          currentBtn = null;
+          currentRow = null;
+        }
+      });
+
+      audio.addEventListener('error', () => {
+        btn.innerHTML = '&#9654;';
+        btn.classList.remove('playing');
+        row.classList.remove('playing');
+        alert('Playback failed. The Google TTS endpoint may be blocked by your browser or network. Try opening the page via a local server.');
+        currentAudio = null;
+        currentBtn = null;
+        currentRow = null;
+      });
+
+      audio.play().catch(() => {
+        btn.innerHTML = '&#9654;';
+        btn.classList.remove('playing');
+        row.classList.remove('playing');
+      });
+    }
+
+    // Allow Enter key shortcut (Ctrl+Enter) to parse
+    document.getElementById('input').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) parseSentences();
+    });
+  </script>
+</body>
+</html>

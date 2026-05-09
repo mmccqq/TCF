@@ -37,9 +37,9 @@ MODEL_NAME = "TCF Basic"
 MODEL_ID   = _stable_id(MODEL_NAME)
 
 # ── Parse questions.txt ───────────────────────────────────────────────────────
-# Format: "fr_expr = en_definition, [A-D]. example sentence"
+# Format: "fr_expr = en_definition. Example sentence."
 LINE_RE    = re.compile(r"^(.+?)\s*=\s*(.+)$")
-EXAMPLE_RE = re.compile(r"^(.+?)[,\.]\s+[A-D]\.\s+(.+)$")
+EXAMPLE_RE = re.compile(r"^(.+?)\.\s+(.+)$")
 
 def parse_txt(path: Path) -> list[dict]:
     rows = []
